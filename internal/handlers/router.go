@@ -54,5 +54,7 @@ func NewRouter(store *repo.Store, cfg config.Config) http.Handler {
 
 	mux.Handle("/", auth.RequireAuth(store)(protected))
 
-	return withLogging(mux)
+	// CSRF: a POST (or any unsafe method) sent by another site is refused
+	// with 403, judged by the browser's Sec-Fetch-Site / Origin headers.
+	return withLogging(http.NewCrossOriginProtection().Handler(mux))
 }

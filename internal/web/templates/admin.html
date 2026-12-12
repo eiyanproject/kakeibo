@@ -18,13 +18,13 @@
     <td><a href="/accounts/{{.ID}}">{{.Name}}</a></td>
     <td>{{.AccountType}}</td>
     <td>{{.Institution}}</td>
-    <td><form method="post" action="/accounts/{{.ID}}/archive"><button class="secondary outline" type="submit">Archive</button></form></td>
+    <td>{{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form method="post" action="/accounts/{{.ID}}/archive"><button class="secondary outline" type="submit">Archive</button></form></td>
   </tr>
   {{end}}
   </tbody>
   </table>
   </div>
-  <form method="post" action="/accounts">
+  {{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form method="post" action="/accounts">
     <div class="grid">
       <label>Name <input type="text" name="name" required></label>
       <label>Institution <input type="text" name="institution"></label>
@@ -58,7 +58,7 @@
     <td>{{.CreatedAt.Format "2006-01-02"}}</td>
     <td>
       {{if ne .ID $me.ID}}
-      <form method="post" action="/admin/users/{{.ID}}/delete" onsubmit="return confirm('Delete user {{.Username}}?')">
+      {{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form method="post" action="/admin/users/{{.ID}}/delete" onsubmit="return confirm('Delete user {{.Username}}?')">
         <button class="secondary outline" type="submit">Delete</button>
       </form>
       {{end}}
@@ -68,7 +68,7 @@
   </tbody>
   </table>
   </div>
-  <form method="post" action="/admin/users">
+  {{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form method="post" action="/admin/users">
     <div class="grid">
       <label>Username <input type="text" name="username" required></label>
       <label>Password <input type="password" name="password" required></label>
@@ -81,7 +81,7 @@
 <article>
   <h4>Your account</h4>
   <p><small>Leave the password fields blank to keep your current password.</small></p>
-  <form method="post" action="/admin/credentials">
+  {{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form method="post" action="/admin/credentials">
     <label>Username <input type="text" name="username" value="{{.Me.Username}}" required></label>
     <label>Current password <input type="password" name="current_password" required></label>
     <div class="grid">

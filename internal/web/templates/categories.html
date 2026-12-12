@@ -14,7 +14,7 @@
   {{range .Categories}}
   <tr>
     <td>
-      <form id="cat-{{.ID}}" method="post" action="/categories/{{.ID}}"></form>
+      {{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form id="cat-{{.ID}}" method="post" action="/categories/{{.ID}}"></form>
       <input form="cat-{{.ID}}" type="text" name="name" value="{{.Name}}" required>
     </td>
     <td>
@@ -26,7 +26,7 @@
     </td>
     <td style="white-space:nowrap">
       <button form="cat-{{.ID}}" type="submit">Save</button>
-      <form method="post" action="/categories/{{.ID}}/delete" style="display:inline" onsubmit="return confirm('Delete category {{.Name}}? Transactions using it will become uncategorized.')">
+      {{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form method="post" action="/categories/{{.ID}}/delete" style="display:inline" onsubmit="return confirm('Delete category {{.Name}}? Transactions using it will become uncategorized.')">
         <button class="secondary outline" type="submit">Delete</button>
       </form>
     </td>
@@ -35,7 +35,7 @@
   </tbody>
   </table>
   </div>
-  <form method="post" action="/categories">
+  {{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form method="post" action="/categories">
     <div class="grid">
       <label>Name <input type="text" name="name" required></label>
       <label>Kind

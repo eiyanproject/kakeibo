@@ -7,7 +7,7 @@
   <h1>Welcome to Kakeibo</h1>
   <p>Create your admin account to get started.</p>
   {{if .Error}}<p style="color:var(--pico-del-color,#c0392b)">{{.Error}}</p>{{end}}
-  <form method="post" action="/setup">
+  {{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form method="post" action="/setup">
     <label>Username <input type="text" name="username" required autofocus></label>
     <label>Password <input type="password" name="password" required></label>
     <label>Confirm password <input type="password" name="confirm" required></label>

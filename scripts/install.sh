@@ -10,7 +10,6 @@ set -euo pipefail
 
 REPO_URL="https://github.com/eiyanproject/kakeibo.git"
 INSTALL_DIR="/opt/kakeibo"
-GO_VERSION="1.25.7"
 SERVICE_USER="kakeibo"
 DB_NAME="kakeibo"
 DB_USER="kakeibo"
@@ -32,9 +31,13 @@ case "$(dpkg --print-architecture)" in
   *) echo "Unsupported architecture: $(dpkg --print-architecture)" >&2; exit 1 ;;
 esac
 
-if ! command -v go >/dev/null 2>&1 || [ "$(go version | awk '{print $3}')" != "go${GO_VERSION}" ]; then
-  echo "==> Installing Go ${GO_VERSION}"
-  curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-${GOARCH}.tar.gz" -o /tmp/go.tar.gz
+# The newest stable Go, checked against the SHA-256 Go publishes for it.
+GO_VERSION="$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -n1)"   # e.g. go1.27.5
+if ! command -v go >/dev/null 2>&1 || [ "$(go version | awk '{print $3}')" != "${GO_VERSION}" ]; then
+  echo "==> Installing ${GO_VERSION}"
+  GO_TGZ="${GO_VERSION}.linux-${GOARCH}.tar.gz"
+  curl -fsSL "https://dl.google.com/go/${GO_TGZ}" -o /tmp/go.tar.gz
+  echo "$(curl -fsSL "https://dl.google.com/go/${GO_TGZ}.sha256")  /tmp/go.tar.gz" | sha256sum -c --quiet -
   rm -rf /usr/local/go
   tar -C /usr/local -xzf /tmp/go.tar.gz
   rm /tmp/go.tar.gz

@@ -31,6 +31,9 @@ func SessionTTL() time.Duration { return sessionTTL }
 func CookieName() string { return sessionCookieName }
 
 func SetSessionCookie(w http.ResponseWriter, sess *repo.Session, secure bool) {
+	// Accepted (Semgrep): Secure follows SESSION_SECURE (true when served over
+	// HTTPS); on plain-HTTP LAN access an always-Secure cookie would be dropped.
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
 		Value:    sess.ID,
@@ -43,6 +46,9 @@ func SetSessionCookie(w http.ResponseWriter, sess *repo.Session, secure bool) {
 }
 
 func ClearSessionCookie(w http.ResponseWriter, secure bool) {
+	// Accepted (Semgrep): Secure follows SESSION_SECURE (true when served over
+	// HTTPS); on plain-HTTP LAN access an always-Secure cookie would be dropped.
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
 		Value:    "",
