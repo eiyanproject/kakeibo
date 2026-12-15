@@ -49,9 +49,11 @@ func Open(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("connect to %s: %v", envVar, err)
 	}
 	ident := pgx.Identifier{name}.Sanitize()
+	// nosemgrep: go.lang.security.audit.sqli.pgx-sqli.pgx-sqli -- DDL takes no parameters; ident is [a-z0-9_] from the test name, quoted by pgx.Identifier
 	if _, err := admin.Exec(ctx, "DROP DATABASE IF EXISTS "+ident+" WITH (FORCE)"); err != nil {
 		t.Fatalf("drop test database: %v", err)
 	}
+	// nosemgrep: go.lang.security.audit.sqli.pgx-sqli.pgx-sqli -- DDL takes no parameters; ident is [a-z0-9_] from the test name, quoted by pgx.Identifier
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+ident); err != nil {
 		t.Fatalf("create test database: %v", err)
 	}
@@ -72,6 +74,7 @@ func Open(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(func() {
 		pool.Close()
+		// nosemgrep: go.lang.security.audit.sqli.pgx-sqli.pgx-sqli -- DDL takes no parameters; ident is [a-z0-9_] from the test name, quoted by pgx.Identifier
 		_, _ = admin.Exec(ctx, "DROP DATABASE IF EXISTS "+ident+" WITH (FORCE)")
 		_ = admin.Close(ctx)
 	})
