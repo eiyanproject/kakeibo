@@ -67,17 +67,38 @@ periodic manual **balance snapshots** from the account detail page.
 
 ## Deploying to a Proxmox LXC
 
-One command, run as root inside a Debian/Ubuntu-based LXC (installs Go, PostgreSQL,
-poppler-utils, builds the binary, sets up the database, and installs+starts the
-systemd service):
+From the **Proxmox host**, as root. The scripts live in `/home/scripts/kakeibo`;
+without `--yes` they only print a plan, and with `--yes` they first replace
+themselves with their newest copy on GitHub.
+
+First install (makes the container, clones this repo into `/opt/kakeibo`, runs
+`scripts/install.sh`: PostgreSQL, poppler-utils, the newest Go, build, systemd):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/eiyanproject/kakeibo/master/scripts/install.sh | bash
+mkdir -p /home/scripts/kakeibo && cd /home/scripts/kakeibo
+curl -fsSLO https://raw.githubusercontent.com/eiyanproject/kakeibo/master/scripts/create-lxc.sh
+bash create-lxc.sh --ctid 112 --ip 192.168.0.16/24          # plan only
+bash create-lxc.sh --ctid 112 --ip 192.168.0.16/24 --yes    # create
 ```
 
-Re-running the same command later updates an existing install (`git pull`, rebuild,
-restart). Override the generated DB password with `KAKEIBO_DB_PASSWORD=...` prefixed
-before the command above.
+Choose the database password with `KAKEIBO_DB_PASSWORD='...' bash create-lxc.sh ...`.
+A run that failed part-way carries on when re-run.
+
+Update (pull, rebuild, restart, check that `/login` answers):
+
+```bash
+cd /home/scripts/kakeibo
+curl -fsSLO https://raw.githubusercontent.com/eiyanproject/kakeibo/master/scripts/update-lxc.sh   # first time only
+bash update-lxc.sh                       # plan: versions, new commits, Go, free disk
+bash update-lxc.sh --snapshot --yes      # rollback point, then update
+```
+
+`--ctid` is optional when one container on the node has `/opt/kakeibo`. The update
+stops before changing anything if the container has under 350 MiB to work with
+(Go's caches count as free: `install.sh` clears them before and after building).
+
+Inside the container, `bash /opt/kakeibo/scripts/install.sh` still installs or
+updates by hand.
 
 To reach it from your phone: either connect via Tailscale/WireGuard to the LXC's LAN,
 or put a reverse proxy (Caddy is simplest — automatic HTTPS) in front and set

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One-command installer for a Debian/Ubuntu-based host (e.g. a Proxmox LXC).
 #
-# Usage (run as root inside the LXC):
+# Usually run for you from the Proxmox host by scripts/create-lxc.sh (first
+# install) and scripts/update-lxc.sh (updates). By hand, as root inside the LXC:
 #   curl -fsSL https://raw.githubusercontent.com/eiyanproject/kakeibo/master/scripts/install.sh | bash
 #
 # Re-running this script updates an existing install (git pull, rebuild, restart).
@@ -19,6 +20,18 @@ if [ "$(id -u)" -ne 0 ]; then
   echo "This installer must be run as root (e.g. inside the LXC as root, or with sudo)." >&2
   exit 1
 fi
+# pct exec starts with an empty environment; Go needs HOME for its caches.
+export HOME="${HOME:-/root}"
+
+# Go's build and module caches are the bulk of what fills the container's
+# small disk, and the build needs nothing from an earlier one: clear them
+# before the Go download and again after the build.
+clear_go_caches() {
+  if [ -x /usr/local/go/bin/go ]; then
+    /usr/local/go/bin/go clean -cache -modcache 2>/dev/null || true
+  fi
+}
+clear_go_caches
 
 echo "==> Installing system dependencies (git, postgresql, poppler-utils)"
 export DEBIAN_FRONTEND=noninteractive
@@ -65,12 +78,13 @@ BEGIN
 END
 \$\$;
 SQL
-sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" | grep -q 1 \
+grep -q 1 <<<"$(sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'")" \
   || sudo -u postgres createdb -O "${DB_USER}" "${DB_NAME}"
 
 echo "==> Building kakeibo"
 cd "$INSTALL_DIR"
 /usr/local/go/bin/go build -o kakeibo ./cmd/server
+clear_go_caches
 
 if [ ! -f "$INSTALL_DIR/.env" ]; then
   echo "==> Writing .env"
