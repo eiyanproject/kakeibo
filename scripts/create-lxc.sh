@@ -14,7 +14,7 @@
 #
 # With --yes it first downloads its own newest copy from GitHub and re-runs
 # that (--no-self-pull to skip). Nothing is created until you pass --yes.
-set -euo pipefail
+set -Eeuo pipefail   # -E: the ERR trap also fires inside functions
 
 SCRIPT_PATH=$(readlink -f "$0" 2>/dev/null || echo "$0")
 ORIG_ARGS=("$@")

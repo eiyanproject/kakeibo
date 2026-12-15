@@ -14,7 +14,7 @@
 #
 # With --yes it first downloads its own newest copy from GitHub and re-runs
 # that (--no-self-pull to skip). Nothing is changed until you pass --yes.
-set -euo pipefail
+set -Eeuo pipefail   # -E: the ERR trap also fires inside functions
 
 SCRIPT_PATH=$(readlink -f "$0" 2>/dev/null || echo "$0")
 ORIG_ARGS=("$@")
@@ -70,7 +70,8 @@ self_pull
 if [[ -z "$CTID" ]]; then
   found=()
   while read -r id; do
-    pct exec "$id" -- test -d "$DIR" 2>/dev/null && found+=("$id")
+    # </dev/null: pct exec passes stdin through and would eat the rest of the list.
+    pct exec "$id" -- test -d "$DIR" </dev/null 2>/dev/null && found+=("$id")
   done < <(pct list 2>/dev/null | awk 'NR > 1 && $2 == "running" {print $1}')
   [[ ${#found[@]} -eq 1 ]] ||
     die "found ${#found[@]} running containers with $DIR on this node (${found[*]:-none}) - pass --ctid"
