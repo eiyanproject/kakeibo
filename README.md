@@ -17,13 +17,34 @@ no JS build step, works fine from a phone browser.
    ```
 4. Open http://localhost:8080 — first visit prompts you to create an admin account.
 
+## Tests
+
+```
+go test ./...
+```
+
+Tests that need PostgreSQL are skipped unless `KAKEIBO_TEST_DATABASE_URL` points at
+a server they may create and drop databases on (each test gets its own):
+
+```
+docker run -d --rm --name kakeibo-test-pg -e POSTGRES_USER=kakeibo -e POSTGRES_PASSWORD=kakeibo -p 127.0.0.1:15432:5432 postgres:16-alpine
+KAKEIBO_TEST_DATABASE_URL="postgres://kakeibo:kakeibo@127.0.0.1:15432/kakeibo?sslmode=disable" go test ./...
+```
+
 ## Importing a statement
 
 Go to **Import**, pick the account, upload a CSV or PDF statement, then map which
 columns hold the date / description / amount. The mapping is remembered per account,
 so re-importing next month's statement is a one-click "Preview" → "Commit".
-Re-uploading the same file is safe — duplicate rows (same account, date, merchant,
-amount) are skipped.
+Re-uploading the same file is safe — rows already imported (same account, date,
+merchant, amount) are skipped. Identical rows within one file (two ¥150 coffees at
+the same shop on the same day) are separate purchases and are all kept.
+
+Every amount is sign-flipped on import, since statements show purchases as positive.
+A refund or credit (negative in the statement) is stored positive, and spending
+totals are net: purchases minus refunds.
+
+A previewed upload that is never committed is deleted after an hour.
 
 PDF import currently targets Yucho Bank ("ゆうちょ銀行") meisai-style credit card
 statements (`ご利用明細書`) and requires `pdftotext` (from `poppler-utils`) to be

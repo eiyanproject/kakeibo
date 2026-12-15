@@ -122,3 +122,23 @@ func ParseRows(headers []string, rows [][]string, m Mapping) ([]ParsedRow, error
 func DedupHash(d time.Time, merchant string, amountMinor int64) string {
 	return fmt.Sprintf("%s|%s|%d", d.Format("2006-01-02"), strings.ToLower(strings.TrimSpace(merchant)), amountMinor)
 }
+
+// DedupHashes gives each row of one file its dedup hash. Identical rows (same
+// date, merchant and amount) are real separate purchases, two coffees at the
+// same shop on the same day, so they are numbered in file order: the first
+// keeps the plain DedupHash, the second gets "|2", the third "|3". Re-importing
+// the same file gives the same hashes, so it still adds nothing, and rows stored
+// before the numbering existed still match their first occurrence.
+func DedupHashes(rows []ParsedRow) []string {
+	out := make([]string, len(rows))
+	seen := map[string]int{}
+	for i, r := range rows {
+		h := DedupHash(r.Date, r.Merchant, r.AmountMinor)
+		seen[h]++
+		if n := seen[h]; n > 1 {
+			h = fmt.Sprintf("%s|%d", h, n)
+		}
+		out[i] = h
+	}
+	return out
+}

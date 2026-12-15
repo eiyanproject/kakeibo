@@ -64,6 +64,11 @@ func (h *Handlers) Dashboard(w http.ResponseWriter, r *http.Request) {
 	var ids []int64
 	for _, c := range cats {
 		monthTotal += c.TotalMinor
+		if c.TotalMinor <= 0 {
+			// Refunds outweigh purchases here: it lowers the total above, but a pie
+			// chart has no way to draw a negative slice.
+			continue
+		}
 		labels = append(labels, c.CategoryName)
 		data = append(data, c.TotalMinor)
 		ids = append(ids, c.CategoryID)

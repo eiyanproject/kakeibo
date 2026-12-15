@@ -12,6 +12,13 @@
   <thead><tr><th>Name</th><th>Kind</th><th></th></tr></thead>
   <tbody>
   {{range .Categories}}
+  {{if eq .ID $.UncategorizedID}}
+  <tr>
+    <td>{{.Name}}</td>
+    <td>Expense</td>
+    <td><small>Built in: unmatched imports land here</small></td>
+  </tr>
+  {{else}}
   <tr>
     <td>
       {{/* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- a Go template, not Django; http.CrossOriginProtection refuses cross-site POSTs */}}<form id="cat-{{.ID}}" method="post" action="/categories/{{.ID}}"></form>
@@ -31,6 +38,7 @@
       </form>
     </td>
   </tr>
+  {{end}}
   {{end}}
   </tbody>
   </table>

@@ -31,6 +31,19 @@ func main() {
 	}
 	defer pool.Close()
 
+	// Previews that were never committed leave the uploaded statement in the
+	// temp dir: sweep them now (left from before a restart) and every hour.
+	go func() {
+		for {
+			if n, err := handlers.SweepStaleUploads(os.TempDir(), handlers.UploadMaxAge, time.Now()); err != nil {
+				log.Printf("sweep uploads: %v", err)
+			} else if n > 0 {
+				log.Printf("removed %d uncommitted upload(s)", n)
+			}
+			time.Sleep(handlers.UploadMaxAge)
+		}
+	}()
+
 	store := repo.New(pool)
 	mux := handlers.NewRouter(store, cfg)
 

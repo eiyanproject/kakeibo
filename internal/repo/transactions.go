@@ -151,14 +151,15 @@ type MonthTotal struct {
 	TotalMinor int64
 }
 
-// SpendByMonth sums outgoing (negative) transactions in [from, to], grouped by calendar month.
+// SpendByMonth nets transactions in [from, to] into spending per calendar month: purchases
+// (stored negative) count up, refunds (stored positive) count down.
 // Months with no spending are simply absent from the result — callers that need a fixed-length
 // series (e.g. every month in a 12-month window) should fill in zeros themselves.
 // accountID narrows to a single account; nil aggregates across all accounts.
 func (s *Store) SpendByMonth(ctx context.Context, from, to time.Time, accountID *int64) ([]MonthTotal, error) {
 	q := `SELECT date_trunc('month', txn_date)::date as m, SUM(-amount_minor) as total
          FROM transactions
-         WHERE txn_date BETWEEN $1 AND $2 AND amount_minor < 0`
+         WHERE txn_date BETWEEN $1 AND $2`
 	args := []any{from, to}
 	if accountID != nil {
 		args = append(args, *accountID)
@@ -187,14 +188,16 @@ type CategoryTotal struct {
 	TotalMinor   int64
 }
 
-// SpendByCategory sums outgoing (negative) transactions in [from, to] as positive spend totals per category.
+// SpendByCategory nets transactions in [from, to] into spending per category: purchases
+// (stored negative) count up, refunds (stored positive) count down. A category holding only
+// refunds in the range comes out negative; callers decide whether to show it.
 // Transactions with no category assigned are grouped under uncategorizedID so every row has a real,
 // linkable category id. accountID narrows to a single account; nil aggregates across all accounts.
 func (s *Store) SpendByCategory(ctx context.Context, from, to time.Time, uncategorizedID int64, accountID *int64) ([]CategoryTotal, error) {
 	args := []any{from, to, uncategorizedID}
 	q := `SELECT COALESCE(c.id, $3) as cat_id, COALESCE(c.name,'Uncategorized') as name, SUM(-t.amount_minor) as total
          FROM transactions t LEFT JOIN categories c ON c.id=t.category_id
-         WHERE t.txn_date BETWEEN $1 AND $2 AND t.amount_minor < 0`
+         WHERE t.txn_date BETWEEN $1 AND $2`
 	if accountID != nil {
 		args = append(args, *accountID)
 		q += fmt.Sprintf(" AND t.account_id = $%d", len(args))

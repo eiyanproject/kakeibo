@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"kakeibo/internal/importer"
 	"kakeibo/internal/repo"
@@ -78,8 +79,36 @@ func (h *Handlers) ImportForm(w http.ResponseWriter, r *http.Request) {
 	web.Render(w, "import.html", map[string]any{"Accounts": accounts})
 }
 
+// uploadPrefix names the temp file each upload is kept in between the preview
+// and the commit. The file holds the whole statement.
+const uploadPrefix = "kakeibo-upload-"
+
 func tempUploadPath(token string) string {
-	return filepath.Join(os.TempDir(), "kakeibo-upload-"+token)
+	return filepath.Join(os.TempDir(), uploadPrefix+token)
+}
+
+// UploadMaxAge is how long a previewed upload waits for its commit before
+// SweepStaleUploads removes it. Committing later says "upload expired".
+const UploadMaxAge = time.Hour
+
+// SweepStaleUploads removes uploads in dir last written more than maxAge before
+// now: previews that were never committed. It returns how many it removed.
+func SweepStaleUploads(dir string, maxAge time.Duration, now time.Time) (int, error) {
+	matches, err := filepath.Glob(filepath.Join(dir, uploadPrefix+"*"))
+	if err != nil {
+		return 0, err
+	}
+	removed := 0
+	for _, p := range matches {
+		info, err := os.Stat(p)
+		if err != nil || info.IsDir() || now.Sub(info.ModTime()) <= maxAge {
+			continue
+		}
+		if err := os.Remove(p); err == nil {
+			removed++
+		}
+	}
+	return removed, nil
 }
 
 func randomToken() string {
@@ -125,20 +154,24 @@ func (h *Handlers) ImportPreview(w http.ResponseWriter, r *http.Request) {
 	defer file.Close()
 
 	token := randomToken()
-	dst, err := os.Create(tempUploadPath(token))
+	path := tempUploadPath(token)
+	dst, err := os.Create(path)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	if _, err := io.Copy(dst, file); err != nil {
 		dst.Close()
+		_ = os.Remove(path)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	dst.Close()
 
-	headers, rows, err := readImportFile(tempUploadPath(token))
+	headers, rows, err := readImportFile(path)
 	if err != nil {
+		// No preview, so no commit will ever remove it.
+		_ = os.Remove(path)
 		http.Error(w, "could not parse file: "+err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -224,13 +257,14 @@ func (h *Handlers) ImportCommit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	hashes := importer.DedupHashes(parsed)
 	inserted, skipped := 0, 0
-	for _, row := range parsed {
+	for i, row := range parsed {
 		catID := uncategorized
 		if id, ok := repo.MatchCategory(rules, row.Merchant); ok {
 			catID = id
 		}
-		hash := importer.DedupHash(row.Date, row.Merchant, row.AmountMinor)
+		hash := hashes[i]
 		bID := batchID
 		_, ok, err := h.Store.InsertTransaction(ctx, repo.Transaction{
 			AccountID:          accountID,
