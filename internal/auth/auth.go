@@ -65,6 +65,23 @@ func WithUser(ctx context.Context, u *repo.User) context.Context {
 	return context.WithValue(ctx, userCtxKey, u)
 }
 
+type logSlotKey struct{}
+
+// WithLogSlot returns a context carrying a slot that RequireAuth fills with the
+// signed-in user's id. The request logger sits outside RequireAuth, so it
+// cannot see the user in the request's own context; it reads the slot instead.
+func WithLogSlot(ctx context.Context) (context.Context, *int64) {
+	slot := new(int64)
+	return context.WithValue(ctx, logSlotKey{}, slot), slot
+}
+
+// NoteUser records the signed-in user's id in the request's log slot, if any.
+func NoteUser(ctx context.Context, id int64) {
+	if slot, ok := ctx.Value(logSlotKey{}).(*int64); ok {
+		*slot = id
+	}
+}
+
 func UserFromContext(ctx context.Context) *repo.User {
 	u, _ := ctx.Value(userCtxKey).(*repo.User)
 	return u
@@ -89,6 +106,7 @@ func RequireAuth(store *repo.Store) func(http.Handler) http.Handler {
 				redirectToLoginOrSetup(w, r, store)
 				return
 			}
+			NoteUser(r.Context(), user.ID)
 			next.ServeHTTP(w, r.WithContext(WithUser(r.Context(), user)))
 		})
 	}
