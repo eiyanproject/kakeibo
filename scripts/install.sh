@@ -6,7 +6,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/eiyanproject/kakeibo/master/scripts/install.sh | bash
 #
 # Re-running this script updates an existing install (git pull, rebuild, restart).
-# Override the DB password with: KAKEIBO_DB_PASSWORD=... before the command above.
+# The DB password is random (written only to .env, mode 600) unless you choose
+# one with: KAKEIBO_DB_PASSWORD=... before the command above.
 set -euo pipefail
 
 REPO_URL="https://github.com/eiyanproject/kakeibo.git"
@@ -14,7 +15,8 @@ INSTALL_DIR="/opt/kakeibo"
 SERVICE_USER="kakeibo"
 DB_NAME="kakeibo"
 DB_USER="kakeibo"
-DB_PASS="${KAKEIBO_DB_PASSWORD:-kakeibo}"
+# Random 48-hex-character password when none is given (URL- and SQL-safe).
+DB_PASS="${KAKEIBO_DB_PASSWORD:-$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')}"
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "This installer must be run as root (e.g. inside the LXC as root, or with sudo)." >&2
@@ -68,12 +70,18 @@ else
   git clone --depth 1 "$REPO_URL" "$INSTALL_DIR"
 fi
 
+# An existing .env keeps its password; with no .env the role must get the new one.
+if [ -f "$INSTALL_DIR/.env" ]; then SYNC_ROLE_PASSWORD=false; else SYNC_ROLE_PASSWORD=true; fi
+
 echo "==> Setting up PostgreSQL role and database"
 sudo -u postgres psql -v ON_ERROR_STOP=1 -q <<SQL
 DO \$\$
 BEGIN
    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${DB_USER}') THEN
       CREATE ROLE ${DB_USER} LOGIN PASSWORD '${DB_PASS}';
+   ELSIF ${SYNC_ROLE_PASSWORD} THEN
+      -- No .env to read the old password from: make the role match the new one.
+      ALTER ROLE ${DB_USER} PASSWORD '${DB_PASS}';
    END IF;
 END
 \$\$;
@@ -88,11 +96,13 @@ clear_go_caches
 
 if [ ! -f "$INSTALL_DIR/.env" ]; then
   echo "==> Writing .env"
+  umask 077
   cat > "$INSTALL_DIR/.env" <<EOF
 DATABASE_URL=postgres://${DB_USER}:${DB_PASS}@localhost:5432/${DB_NAME}?sslmode=disable
 ADDR=:8080
 SESSION_SECURE=false
 EOF
+  umask 022
 fi
 
 echo "==> Installing systemd service"
