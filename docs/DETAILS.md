@@ -83,7 +83,7 @@ bash create-lxc.sh --ctid 112 --ip 192.168.0.16/24          # plan only
 bash create-lxc.sh --ctid 112 --ip 192.168.0.16/24 --yes    # create
 ```
 
-Choose the database password with `KAKEIBO_DB_PASSWORD='...' bash create-lxc.sh ...`.
+The database password is random by default (written only to `/opt/kakeibo/.env`, mode 600). Choose your own with `KAKEIBO_DB_PASSWORD='...' bash create-lxc.sh ...`.
 A run that failed part-way carries on when re-run.
 
 Update (pull, rebuild, restart, check that `/login` answers):
