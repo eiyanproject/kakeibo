@@ -1,0 +1,18 @@
+# Weekly update PRs for everything this repo pulls in. Go modules and the
+# compose image are the runtime/dev dependencies; the Actions entry covers
+# any `uses:` lines in .github/workflows (the shared homelab workflow is
+# pinned by its own repo).
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

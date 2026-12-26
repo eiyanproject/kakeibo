@@ -125,6 +125,18 @@ or put a reverse proxy (Caddy is simplest — automatic HTTPS) in front and set
    ```
 </details>
 
+## Dependency and OS updates
+
+- **Go modules, the compose Postgres image, GitHub Actions:** Dependabot
+  (`.github/dependabot.yml`) opens a weekly PR for each. The compose image is
+  pinned to a minor tag (`postgres:16.16-alpine`); Dependabot proposes bumps.
+- **Go toolchain:** `go.mod` says `go 1.26.0`; `install.sh` installs the newest
+  stable Go on every run, so `update-lxc.sh` is also the Go update.
+- **Container OS:** `install.sh` installs `unattended-upgrades` and enables the
+  daily Debian security run (`/etc/apt/apt.conf.d/20auto-upgrades`). Existing
+  containers get it on their next `update-lxc.sh --yes`. Kernel updates are the
+  Proxmox host's business.
+
 ## Backup & migration
 
 Postgres's own tools handle this — nothing app-specific needed:

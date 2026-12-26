@@ -33,10 +33,17 @@ clear_go_caches() {
 }
 clear_go_caches
 
-echo "==> Installing system dependencies (git, postgresql, poppler-utils)"
+echo "==> Installing system dependencies (git, postgresql, poppler-utils, unattended-upgrades)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq git curl ca-certificates sudo postgresql poppler-utils >/dev/null
+apt-get install -y -qq git curl ca-certificates sudo postgresql poppler-utils unattended-upgrades >/dev/null
+
+# Debian security updates apply on their own (daily). The default policy only
+# takes the security origin, so packages are not upgraded to new releases.
+cat >/etc/apt/apt.conf.d/20auto-upgrades <<'APT'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT
 
 case "$(dpkg --print-architecture)" in
   amd64) GOARCH=amd64 ;;
