@@ -57,3 +57,13 @@ func (s *Store) DeleteSession(ctx context.Context, id string) error {
 	_, err := s.Pool.Exec(ctx, `DELETE FROM sessions WHERE id=$1`, id)
 	return err
 }
+
+// DeleteExpiredSessions removes sessions past their expiry (GetSession already
+// ignores them) and returns how many rows it deleted.
+func (s *Store) DeleteExpiredSessions(ctx context.Context) (int64, error) {
+	tag, err := s.Pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at <= now()`)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}
