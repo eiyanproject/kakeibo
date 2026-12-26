@@ -45,6 +45,20 @@ func main() {
 	}()
 
 	store := repo.New(pool)
+
+	// Expired sessions are ignored by GetSession but never removed: prune them
+	// at startup and then every hour.
+	go func() {
+		for {
+			if n, err := store.DeleteExpiredSessions(ctx); err != nil {
+				log.Printf("prune sessions: %v", err)
+			} else if n > 0 {
+				log.Printf("removed %d expired session(s)", n)
+			}
+			time.Sleep(time.Hour)
+		}
+	}()
+
 	mux := handlers.NewRouter(store, cfg)
 
 	srv := &http.Server{
