@@ -20,6 +20,11 @@ func NewRouter(store *repo.Store, cfg config.Config) http.Handler {
 	mux.HandleFunc("POST /login", h.LoginSubmit)
 	mux.HandleFunc("POST /logout", h.Logout)
 
+	// Service contract: unauthenticated, no user data.
+	mux.HandleFunc("GET /healthz", h.Healthz)
+	mux.HandleFunc("GET /readyz", h.Readyz)
+	mux.HandleFunc("GET /metrics", h.Metrics)
+
 	staticSub, _ := fs.Sub(web.StaticFS, "static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(staticSub))))
 
