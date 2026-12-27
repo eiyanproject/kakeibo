@@ -125,6 +125,20 @@ or put a reverse proxy (Caddy is simplest — automatic HTTPS) in front and set
    ```
 </details>
 
+## Health and metrics
+
+Open without login (LAN only), no user data:
+
+- `GET /healthz`: 200 while the process is up.
+- `GET /readyz`: 200 when the database answers a ping, else 503.
+- `GET /metrics`: Prometheus text. `kakeibo_build_info{version,go_version}`,
+  `kakeibo_http_requests_total{route,method,code}` and
+  `kakeibo_http_request_duration_seconds` (histogram by route). `route` is the
+  registered pattern, so labels stay bounded.
+
+Registering with homelab-monitoring (`register-service.sh`) and the down rule
+are done on the monitoring host, not in this repository.
+
 ## Backup & migration
 
 Postgres's own tools handle this — nothing app-specific needed:

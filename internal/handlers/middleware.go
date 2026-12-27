@@ -41,6 +41,13 @@ func withLogging(next http.Handler) http.Handler {
 				http.Error(rec, "internal server error", http.StatusInternalServerError)
 			}
 			dur := time.Since(start)
+			route := r.Pattern // set by the mux; empty when nothing matched
+			if route == "" {
+				route = "unmatched"
+			} else if i := strings.Index(route, " "); i >= 0 {
+				route = route[i+1:]
+			}
+			metrics.observe(route, r.Method, rec.status, dur)
 			if rec.status >= 400 {
 				log.Printf("%s %s -> %d (%s) error=%q", r.Method, r.URL.Path, rec.status, dur, strings.TrimSpace(rec.body.String()))
 			} else {
