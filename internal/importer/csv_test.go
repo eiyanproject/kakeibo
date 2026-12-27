@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -77,5 +78,71 @@ func TestParseRowsFlipsSignSoRefundsArePositive(t *testing.T) {
 	}
 	if len(got) != 2 || got[0].AmountMinor != -165000 || got[1].AmountMinor != 165000 {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestParseAmount(t *testing.T) {
+	cases := []struct {
+		in   string
+		want int64
+		bad  bool
+	}{
+		{"1,650.00", 165000, false},
+		{"¥1,650", 165000, false},
+		{"1650円", 165000, false},
+		{" -12.34 ", -1234, false},
+		{"0.29", 29, false},
+		{"", 0, true},
+		{"abc", 0, true},
+	}
+	for _, c := range cases {
+		got, err := ParseAmount(c.in)
+		if c.bad {
+			if err == nil {
+				t.Errorf("%q: want error", c.in)
+			}
+			continue
+		}
+		if err != nil || got != c.want {
+			t.Errorf("%q: got %d, %v; want %d", c.in, got, err, c.want)
+		}
+	}
+}
+
+func TestParseRowsErrors(t *testing.T) {
+	headers := []string{"Date", "Merchant", "Amount"}
+	m := Mapping{DateCol: "Date", DescCol: "Merchant", AmountCol: "Amount", HasHeader: true}
+
+	if _, err := ParseRows(headers, [][]string{headers, {"2026-06-04", "Shop", "1"}}, m); err == nil {
+		t.Error("wrong date layout: want error")
+	}
+	if _, err := ParseRows(headers, [][]string{headers, {"2026/06/04", "Shop", "x"}}, m); err == nil {
+		t.Error("bad amount: want error")
+	}
+	m.AmountCol = "Nope"
+	if _, err := ParseRows(headers, [][]string{headers}, m); err == nil {
+		t.Error("missing column: want error")
+	}
+}
+
+func TestParseRowsSkipsBlankDatesAndShortRows(t *testing.T) {
+	headers := []string{"Date", "Merchant", "Amount"}
+	rows := [][]string{headers, {"", "Total", "5"}, {"2026/06/04"}, {"2026/06/04", " Shop ", "5"}}
+	got, err := ParseRows(headers, rows, Mapping{DateCol: "Date", DescCol: "Merchant", AmountCol: "Amount", HasHeader: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Merchant != "Shop" || got[0].AmountMinor != 500 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestReadCSV(t *testing.T) {
+	h, rows, err := ReadCSV(strings.NewReader("Date,Merchant,Amount\n2026/06/04,\"Shop, Ltd\",5\n"))
+	if err != nil || len(h) != 3 || len(rows) != 2 || rows[1][1] != "Shop, Ltd" {
+		t.Fatalf("got %v %v %v", h, rows, err)
+	}
+	if _, _, err := ReadCSV(strings.NewReader("")); err == nil {
+		t.Error("empty input: want error")
 	}
 }

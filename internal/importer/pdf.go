@@ -37,9 +37,15 @@ func ReadPDF(r io.Reader) (headers []string, rows [][]string, err error) {
 		return nil, nil, fmt.Errorf("pdftotext: %w: %s", err, strings.TrimSpace(stderr.String()))
 	}
 
+	return parseMeisaiText(stdout.String())
+}
+
+// parseMeisaiText turns the pdftotext -layout output of a meisai statement into
+// the (headers, rows) shape of ReadCSV.
+func parseMeisaiText(text string) (headers []string, rows [][]string, err error) {
 	headers = []string{"Date", "Merchant", "Amount"}
 	all := [][]string{headers}
-	for _, line := range strings.Split(stdout.String(), "\n") {
+	for _, line := range strings.Split(text, "\n") {
 		m := meisaiLineRe.FindStringSubmatch(strings.TrimSpace(line))
 		if m == nil {
 			continue
