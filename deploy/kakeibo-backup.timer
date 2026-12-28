@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly kakeibo database backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+# Run at boot if the CT was down at 02:30.
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
