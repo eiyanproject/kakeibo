@@ -138,6 +138,16 @@ DATABASE_URL=postgres://kakeibo:kakeibo@localhost:5432/kakeibo pg_dump "$DATABAS
 pg_restore -d "$DATABASE_URL" --clean --if-exists kakeibo.dump
 ```
 
+In the LXC a systemd timer (`kakeibo-backup.timer`, installed by `install.sh`) runs
+`scripts/backup.sh` every night at about 02:30 into `/var/backups/kakeibo`, keeping the
+newest 14. That is on the same disk as the database, so copy it off: on the Proxmox host,
+`bash scripts/pull-backup.sh --ctid 112` (newest dump to `/home/backups/kakeibo`).
+Lose at most a day.
+
+Prove a dump restores (dev machine, `docker compose up -d` first):
+`./scripts/restore-test.sh kakeibo_YYYYMMDD_HHMMSS.dump` restores into a scratch database and
+prints the table counts.
+
 To migrate to the homelab: `pg_dump` on the source, copy the `.dump` file over, then
 `pg_restore` into the LXC's Postgres. The app's schema migrations run automatically
 on next startup if the schema version there is behind.

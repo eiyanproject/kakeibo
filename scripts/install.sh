@@ -103,6 +103,12 @@ systemctl daemon-reload
 systemctl enable --now kakeibo
 systemctl restart kakeibo
 
+echo "==> Installing nightly backup timer"
+install -d -m 700 -o "$SERVICE_USER" -g "$SERVICE_USER" /var/backups/kakeibo
+cp "$INSTALL_DIR/deploy/kakeibo-backup.service" "$INSTALL_DIR/deploy/kakeibo-backup.timer" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now kakeibo-backup.timer
+
 IP=$(hostname -I | awk '{print $1}')
 echo ""
 echo "==> Done. Kakeibo is running at http://${IP}:8080"
