@@ -63,9 +63,8 @@ import. You can also fix a category inline from the Transactions page — check
 ## Accounts
 
 Each account is `checking`, `credit`, `cash`, `investment`, or `other` (a display
-label). Accounts fed by CSV/PDF imports get their balance from opening balance + all
-transactions. Accounts without a transaction feed (e.g. investments) can instead get
-periodic manual **balance snapshots** from the account detail page.
+label). Accounts only group imported transactions; the app tracks spending, so it
+has no balances or net worth.
 
 ## Deploying to a Proxmox LXC
 
