@@ -6,7 +6,9 @@
 #   curl -fsSL https://raw.githubusercontent.com/eiyanproject/kakeibo/master/scripts/install.sh | bash
 #
 # Re-running this script updates an existing install (git pull, rebuild, restart).
-# Override the DB password with: KAKEIBO_DB_PASSWORD=... before the command above.
+# Override the DB password by putting the variable on the bash side of the pipe
+# (set before curl, it would apply to curl only):
+#   curl -fsSL https://raw.githubusercontent.com/eiyanproject/kakeibo/master/scripts/install.sh | KAKEIBO_DB_PASSWORD='...' bash
 set -euo pipefail
 
 REPO_URL="https://github.com/eiyanproject/kakeibo.git"
