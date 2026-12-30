@@ -37,5 +37,6 @@ go run ./cmd/server      # after `docker compose up -d` for Postgres
 | [`deploy/`](deploy/) | systemd service file |
 | [`docs/`](docs/) | The full technical write-up |
 | `docker-compose.yml` | Local Postgres for development |
+| `CLAUDE.md` | Tells a coding session to start from the vault's `Code reference` notes |
 
 Full technical details: [docs/DETAILS.md](docs/DETAILS.md).
